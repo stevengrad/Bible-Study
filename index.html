@@ -1112,6 +1112,11 @@
         border-color: var(--no) !important;
       }
     .cathead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}.cathead h3{margin:2px 0;color:var(--navy);font-size:22px}.cathead .btn{min-height:42px;padding:0 14px}
+      .lb-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+      .lb-grid > div { min-width: 0; }
+      .lb-grid .gh { margin-top: 10px; }
+      .lb-col-full { grid-column: 1 / -1; }
+      @media (max-width: 600px) { .lb-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
   </head>
   <body>
@@ -1847,6 +1852,8 @@
         if (p != null) qd.pts = p;
         const pb = $("qpub");
         if (pb) qd.pub = pb.checked;
+        const hl = $("qhalf");
+        if (hl) qd.halfLate = hl.checked;
         qd.qs.forEach((x, i) => {
           if (!x.old) return;
           const a = g("eq" + i);
@@ -1874,7 +1881,7 @@
           const tot = qd.qs.reduce((s, x) => s + (+x.m || 0), 0),
             T = qd.nt || "mcq",
             E = !!qd.eid;
-          h += `<div class="qed"><h3>${E ? "Edit quiz" : "New quiz"}</h3><div class="sub">Choose the week (Saturday)</div><select id="qw">${SATS.includes(qd.week) ? "" : `<option value="${qd.week}" selected>${fmt(qd.week)}</option>`}${(E ? SATS : SATS.filter((d) => d >= curSat())).map((d) => `<option value="${d}" ${d === qd.week ? "selected" : ""}>${fmt(d)}</option>`).join("")}</select>
+          h += `<div class="qed"><h3>${E ? "Edit quiz" : "New quiz"}</h3><div class="sub">Choose the week (Saturday)</div><select id="qw">${SATS.includes(qd.week) ? "" : `<option value="${qd.week}" selected>${fmt(qd.week)}</option>`}${(E ? SATS : SATS.filter((d) => d === qd.week || !Object.values(QZ).some((z) => z.week === d))).map((d) => `<option value="${d}" ${d === qd.week ? "selected" : ""}>${fmt(d)}</option>`).join("")}</select>
       <input id="qtl" placeholder="Title (optional)" value="${esc(qd.title)}">
       <div class="sub" style="margin-top:8px"><b>Points for a full mark</b> (this is what the quiz adds to the leaderboard)</div>
       <input id="qpt" type="number" inputmode="numeric" min="1" step="1" placeholder="Write the points, e.g. 10" value="${esc(qd.pts)}">
@@ -1902,10 +1909,11 @@
       ${T === "fill" ? '<input id="qa" placeholder="Correct answer (add other accepted answers after a | )">' : ""}
       <input id="qm2" type="number" inputmode="decimal" step="0.25" min="0.25" placeholder="Mark for this question, e.g. 2.5" value="${esc(qd.dm || "")}"><button class="btn" data-a="qadd">＋ Add question</button></div>
       <label class="cancel"><input type="checkbox" id="qpub" ${qd.pub ? "checked" : ""}> Publish to students ${E ? "" : "now"}</label>
+      <label class="cancel"><input type="checkbox" id="qhalf" ${qd.halfLate !== false ? "checked" : ""}> Late penalty: max 5/10 after 1 week</label>
       <div class="form"><button class="btn" data-a="qsave">💾 ${E ? "Save changes" : "Save quiz"}</button><button class="btn ghost" data-a="qcancel">Cancel</button></div></div>`;
         } else if (qsel && QZ[qsel]) {
           const z = QZ[qsel];
-          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full marks until ${fdt(qWin(z.week).due)}</div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button><button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
+          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full marks until ${fdt(qWin(z.week).due)} · late penalty: <b>${z.halfLate === false ? "❌ OFF" : "✅ ON"}</b></div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button><button class="btn" data-a="qtogHalf" data-id="${qsel}">${z.halfLate === false ? "🔓 Late penalty OFF → tap to enable" : "⏰ Late penalty ON → tap to disable"}</button><button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
         }
         return h;
       }
@@ -2043,7 +2051,7 @@
           }
           out.push({ t: x.t, q, m, ...(x.o ? { o: x.o } : {}), ks: x.ks });
         }
-        const body = { week: qd.week, title: qd.title, pub: qd.pub, qs: out };
+        const body = { week: qd.week, title: qd.title, pub: qd.pub, halfLate: qd.halfLate !== false, qs: out };
         try {
           const ref = fdb().ref("qz/q/" + qid);
           if (qd.eid) await ref.update(body);
@@ -2109,6 +2117,7 @@
           t.id === "qtl" ||
           t.id === "qpt" ||
           t.id === "qpub" ||
+          t.id === "qhalf" ||
           /^(eq|em|eo|ea|er)\d+$/.test(t.id)
         ) {
           qSync();
@@ -2128,7 +2137,7 @@
           ? qrunHTML()
           : qres
             ? qresHTML()
-            : '<div class="sub">Every quiz has 2 minutes. Do NOT leave the page or switch apps during the quiz. You will get a 10-second warning, and if you do not return, your quiz is submitted automatically. Full marks until the next Saturday at 7:00 PM, then the highest mark is 5. A quiz closes after 4 weeks.</div>';
+            : '<div class="sub">Every quiz has 2 minutes. Do NOT leave the page or switch apps during the quiz. You will get a 10-second warning, and if you do not return, your quiz is submitted automatically. Full marks until the next Saturday at 7:00 PM, then the highest mark may be 5 (depends on each quiz). A quiz closes after 4 weeks.</div>';
       }
       function sqList() {
         const L = $("list");
@@ -2147,7 +2156,7 @@
                 w = qWin(z.week),
                 m = mk[i] && mk[i][me];
               if (m == null && now > w.gone) return "";
-              return `<div class="row"><div class="who"><b dir="auto">${esc(z.title || "Quiz")}</b><div class="sub">${fmt(z.week)} · ${z.qs.length} questions · ${qpts(i)} points</div><div class="sub">${m != null ? '✓ Finished <button type="button" class="wlink" data-a="qrev" data-id="' + i + '">📋 See my mistakes</button>' : now > w.due ? "Late: the highest mark is 5" : "Open until " + fdt(w.due)}</div></div>${m != null ? `<div class="pts big">${n2(m)}<small>/10</small></div>` : `<button class="btn" data-a="qstart" data-id="${i}">▶ Start (2 min)</button>`}</div>`;
+              return `<div class="row"><div class="who"><b dir="auto">${esc(z.title || "Quiz")}</b><div class="sub">${fmt(z.week)} · ${z.qs.length} questions · ${qpts(i)} points</div><div class="sub">${m != null ? '✓ Finished <button type="button" class="wlink" data-a="qrev" data-id="' + i + '">📋 See my mistakes</button>' : now > w.due ? (z.halfLate === false ? "Late submission (no mark limit)" : "Late: the highest mark is 5") : "Open until " + fdt(w.due) + (z.halfLate === false ? " · no late penalty" : "")}</div></div>${m != null ? `<div class="pts big">${n2(m)}<small>/10</small></div>` : `<button class="btn" data-a="qstart" data-id="${i}">▶ Start (2 min)</button>`}</div>`;
             })
             .join("") ||
           '<div class="empty">No quizzes right now ✝<br>Check again after the next class.</div>';
@@ -2316,8 +2325,10 @@
           if (x.ks.includes(await sha(id + i + "|" + v))) m += x.m;
         }
         m = Math.min(10, n2(m));
+        const zLive = QZ[id] || z;
         const late = svNow() > w.due;
-        if (late && m > 5) m = 5;
+        const capped = late && (zLive.halfLate !== false);
+        if (capped && m > 5) m = 5;
         try {
           await fdb()
             .ref()
@@ -2336,7 +2347,7 @@
           try {
             rv = await qReview(id, z, ans);
           } catch (e) {}
-          qres = { m, late, rv, why };
+          qres = { m, late, capped, rv, why };
           qrun = null;
         } catch (e) {
           qrun.busy = 0;
@@ -2381,7 +2392,7 @@
         return `<div class="qrun"><div class="qtop"><span class="pill">⏱ <b id="qtm">5:00</b></span><span class="sub">Question ${i + 1} of ${n}</span></div><div class="prog"><div style="width:${((i + 1) / n) * 100}%"></div></div><h3 class="qtxt" dir="auto">${esc(x.q)}</h3><div class="qbody">${body}</div><div class="form"><button class="btn ghost" data-a="qprev" ${i ? "" : "disabled"}>‹ Back</button>${i < n - 1 ? '<button class="btn" data-a="qnext">Next ›</button>' : '<button class="btn" data-a="qfin">✔ Finish</button>'}</div></div>`;
       }
       function qresHTML() {
-        return `<div class="qres"><div class="bigx">🎉</div><h2>You finished the quiz!</h2>${qres.why ? `<div class="banner">${esc(qres.why)}</div>` : ""}<div class="mark">${n2(qres.m)} <small>/ 10</small></div>${qres.late ? '<div class="sub">This quiz was sent after the deadline, so the highest mark was 5.</div>' : ""}${qres.rv == null ? "" : qres.rv.length ? `<h3 class="rvh">Your mistakes (${qres.rv.length}) - learn the right answer:</h3>${qres.rv.map((r) => `<div class="rvq"><b>${r.i + 1}.</b> <span dir="auto">${esc(r.q)}</span><div class="rvm">❌ Your answer: ${qv(r.mine)}</div>${r.right != null ? `<div class="rvr">✅ Right answer: ${qv(r.right)}</div>` : `<div class="sub">${r.fill ? "Ask your teacher for the right answer of this question." : "The right answer is not available."}</div>`}</div>`).join("")}` : '<div class="sub" style="color:#15803d"><b>✅ All your answers are right!</b></div>'}<p class="sub">Thank you for your effort. God bless you ✝</p><button class="btn" data-a="qdone">Back to quizzes</button></div>`;
+        return `<div class="qres"><div class="bigx">🎉</div><h2>You finished the quiz!</h2>${qres.why ? `<div class="banner">${esc(qres.why)}</div>` : ""}<div class="mark">${n2(qres.m)} <small>/ 10</small></div>${qres.capped ? '<div class="sub">This quiz was sent after the deadline, so the highest mark was 5.</div>' : qres.late ? '<div class="sub">Late submission (no mark limit).</div>' : ""}${qres.rv == null ? "" : qres.rv.length ? `<h3 class="rvh">Your mistakes (${qres.rv.length}) - learn the right answer:</h3>${qres.rv.map((r) => `<div class="rvq"><b>${r.i + 1}.</b> <span dir="auto">${esc(r.q)}</span><div class="rvm">❌ Your answer: ${qv(r.mine)}</div>${r.right != null ? `<div class="rvr">✅ Right answer: ${qv(r.right)}</div>` : `<div class="sub">${r.fill ? "Ask your teacher for the right answer of this question." : "The right answer is not available."}</div>`}</div>`).join("")}` : '<div class="sub" style="color:#15803d"><b>✅ All your answers are right!</b></div>'}<p class="sub">Thank you for your effort. God bless you ✝</p><button class="btn" data-a="qdone">Back to quizzes</button></div>`;
       }
 
       /* ----- teacher: view a student quiz mistakes ----- */
@@ -2563,10 +2574,14 @@
         }
         if (role !== "teacher") return 0;
         if (a === "qnew") {
+          const _usedWeeks = new Set(Object.values(QZ).map((z) => z.week));
+          const _availSats = SATS.filter((d) => !_usedWeeks.has(d));
+          const _defWeek = _availSats.find((d) => d >= curSat()) || _availSats[_availSats.length - 1] || curSat();
           qd = {
-            week: curSat(),
+            week: _defWeek,
             title: "",
             pub: false,
+            halfLate: true,
             qs: [],
             nt: "mcq",
             pts: "10",
@@ -2582,6 +2597,7 @@
             week: z.week,
             title: z.title || "",
             pub: !!z.pub,
+            halfLate: z.halfLate !== false,
             pts: String(qpts(id)),
             nt: "mcq",
             qs: z.qs.map((x) => ({
@@ -2623,6 +2639,12 @@
           fdb()
             .ref("qz/q/" + id + "/pub")
             .set(!QZ[id].pub);
+          return 1;
+        }
+        if (a === "qtogHalf") {
+          fdb()
+            .ref("qz/q/" + id + "/halfLate")
+            .set(QZ[id].halfLate === false ? true : false);
           return 1;
         }
         if (a === "qdel") {
@@ -3193,7 +3215,9 @@
         if (tab === "board" || tab.startsWith("cat:")) {
           const CAT = catOf(tab);
           const oth = db.people.some((p) => !PREPS.includes(p.class));
-          [...PREPS, ...(oth ? ["Other"] : [])].forEach((g) => {
+          const _groups = [...PREPS, ...(oth ? ["Other"] : [])];
+          h = '<div class="lb-grid">';
+          _groups.forEach((g) => {
             const all = db.people
               .filter((p) =>
                 g === "Other" ? !PREPS.includes(p.class) : p.class === g,
@@ -3205,6 +3229,7 @@
                 i,
                 r: 1 + arr.filter((z) => z.s.t > o.s.t).length,
               }));
+            h += `<div class="${g === "Other" ? "lb-col-full" : ""}">`;
             h +=
               `<h2 class="gh">${g}</h2>` +
               (all
@@ -3214,7 +3239,9 @@
                     `<div class="row lb ${r <= 3 ? "t" + (r - 1) : ""}"><div class="rk">${["🥇", "🥈", "🥉"][r - 1] || r}</div><div class="who"><b><bdi>${esc(p.name)}</bdi></b>${tag(p, 0)}<div class="sub brk"><span>🙏 Attendance ${s.a}</span><span>📖 Bible ${s.b}</span><span>🎶 Hymns ${s.h}</span><span>📝 Quizzes ${n1(s.z)}</span><span>⭐ Bonus ${s.o}</span></div></div><div class="pts big">${s.t}</div></div>`,
                 )
                 .join("") || '<div class="empty">No students</div>');
+            h += '</div>';
           });
+          h += '</div>';
         } else {
           const ps = [...db.people]
             .sort((a, b) => a.name.localeCompare(b.name))
