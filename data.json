@@ -1029,6 +1029,11 @@
       }
     },
     "2026-11-14": {
+      "pmusjwxnxqx0": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
       "pmusjzc2y6l7": {
         "b": true,
         "h": true,
@@ -1064,6 +1069,21 @@
         "h": false,
         "s": "P"
       },
+      "pmvdl90aywab": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmvml9zcadk1": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmvmleih4z84": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
       "pmvmmu8x2x2x": {
         "b": true,
         "h": true,
@@ -1079,82 +1099,67 @@
         "h": false,
         "s": "P"
       },
-      "pmusjwxnxqx0": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmvdl90aywab": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
       "pmx0i0aa6hlp": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
       },
       "pmx0i12aja7t": {
-        "s": "P",
         "b": false,
-        "h": false
-      },
-      "pmvml9zcadk1": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmvmleih4z84": {
-        "s": "P",
-        "b": true,
-        "h": true
+        "h": false,
+        "s": "P"
       }
     },
     "2026-11-21": {
-      "pmuskn7vucz1": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
-      "pmvmmu8x2x2x": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvdl90aywab": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
-      "pmvzxr6o9v3d": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
       "pmusjznvz2ex": {
-        "s": "P",
         "b": true,
-        "h": false
-      },
-      "pmvmmsvtzgto": {
-        "s": "P",
-        "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
       },
       "pmuska4ujv3a": {
-        "s": "P",
         "b": true,
-        "h": false
+        "h": false,
+        "s": "P"
+      },
+      "pmuskn7vucz1": {
+        "b": false,
+        "h": false,
+        "s": "P"
       },
       "pmvclirgdg0w": {
-        "s": "P",
         "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
+      },
+      "pmvdl90aywab": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmvmmsvtzgto": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmvmmu8x2x2x": {
+        "b": false,
+        "h": true,
+        "s": "P"
       },
       "pmvzkcs2i8s8": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
+      },
+      "pmvzxr6o9v3d": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      }
+    },
+    "2026-11-28": {
+      "pmvmmu8x2x2x": {
+        "h": true
       }
     }
   },
@@ -1707,18 +1712,18 @@
       "name": "Rano Mark"
     },
     {
+      "class": "2nd Prep",
+      "cls": "دانيال النبي",
       "code": "169",
       "id": "pmx0i0aa6hlp",
-      "name": "Mathew Sameh",
-      "class": "2nd Prep",
-      "cls": "دانيال النبي"
+      "name": "Mathew Sameh"
     },
     {
+      "class": "2nd Prep",
+      "cls": "دانيال النبي",
       "code": "633",
       "id": "pmx0i12aja7t",
-      "name": "Mayron Fady",
-      "class": "2nd Prep",
-      "cls": "دانيال النبي"
+      "name": "Mayron Fady"
     }
   ],
   "qpts": {
