@@ -1594,20 +1594,21 @@
       }
     }
   },
-  "bonus": {
-    "pmvmleih4z84": 4,
-    "pmvmmu8x2x2x": 5
-  },
+  "bonus": {},
   "qw": {
     "zmwklvuo8": "2026-11-14",
     "zmx0k61jv": "2026-11-28",
     "zmx0lce1y": "2026-11-21",
     "zmx1sqznt": "2026-12-05",
-    "zmxg6vvo9": "2026-12-12"
+    "zmxg6vvo9": "2026-12-12",
+    "zmvc5v1oo": "2026-10-17",
+    "zmvmjriby": "2026-10-24",
+    "zmvnr0c6f": "2026-10-31",
+    "zmw6n30zk": "2026-11-07"
   },
-  "cutoff": "",
+  "cutoff": "2026-12-19",
   "cur": {
-    "name": "قصة حياة يوسف تكوين 37-50"
+    "name": "Category 2"
   },
   "done": {
     "2026-10-03": true,
@@ -2222,5 +2223,17 @@
   },
   "canceled": [],
   "quizzes": [],
-  "cats": []
+  "cats": [
+    {
+      "id": "cmxniuv30",
+      "name": "قصة حياة يوسف تكوين 37-50",
+      "from": "",
+      "to": "2026-12-19",
+      "bonus": {
+        "pmvmleih4z84": 4,
+        "pmvmmu8x2x2x": 5
+      },
+      "at": 1797267822301
+    }
+  ]
 }
