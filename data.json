@@ -1497,99 +1497,104 @@
       }
     },
     "2026-12-12": {
-      "pmvml9zcadk1": {
-        "s": "P",
+      "pmusjwxnxqx0": {
         "b": true,
-        "h": true
-      },
-      "pmvmleih4z84": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmusm538tmz2": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmw8ywccadhd": {
-        "s": "P",
-        "b": false,
-        "h": true
+        "h": true,
+        "s": "P"
       },
       "pmusjy6o2bvj": {
-        "s": "P",
         "b": true,
-        "h": true
-      },
-      "pmxf0szuzi78": {
-        "s": "P",
-        "b": true,
-        "h": false
-      },
-      "pmx0os5f995w": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmuskn7vucz1": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
-      "pmvmmu8x2x2x": {
-        "s": "P",
-        "b": true,
-        "h": false
-      },
-      "pmvclirgdg0w": {
-        "s": "P",
-        "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
       },
       "pmusjznvz2ex": {
-        "s": "P",
         "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
       },
       "pmuska4ujv3a": {
-        "s": "P",
         "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
       },
-      "pmvzkecpw1f6": {
-        "s": "P",
+      "pmuskn7vucz1": {
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
       },
-      "pmw6o6qw1d0b": {
-        "s": "P",
+      "pmusm538tmz2": {
         "b": true,
-        "h": false
+        "h": true,
+        "s": "P"
+      },
+      "pmvclirgdg0w": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmvml9zcadk1": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmvmleih4z84": {
+        "b": true,
+        "h": true,
+        "s": "P"
       },
       "pmvmmsvtzgto": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
       },
-      "pmx0ov5thmi2": {
-        "s": "P",
-        "b": false,
-        "h": false
-      },
-      "pmusjwxnxqx0": {
-        "s": "P",
+      "pmvmmu8x2x2x": {
         "b": true,
-        "h": true
+        "h": false,
+        "s": "P"
       },
       "pmvzh6da5tqc": {
-        "s": "P",
         "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
+      },
+      "pmvzkecpw1f6": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmw6o6qw1d0b": {
+        "b": true,
+        "h": false,
+        "s": "P"
+      },
+      "pmw8ywccadhd": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmx0os5f995w": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmx0ov5thmi2": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmxf0szuzi78": {
+        "b": true,
+        "h": false,
+        "s": "P"
       },
       "pmxnit5uc60p": {
-        "s": "P",
         "b": false,
+        "h": true,
+        "s": "P"
+      }
+    },
+    "2026-12-19": {
+      "pmw6ruxf90ta": {
         "h": true
       }
     }
@@ -1599,15 +1604,15 @@
     "pmvmmu8x2x2x": 5
   },
   "qw": {
+    "zmvc5v1oo": "2026-10-17",
+    "zmvmjriby": "2026-10-24",
+    "zmvnr0c6f": "2026-10-31",
+    "zmw6n30zk": "2026-11-07",
     "zmwklvuo8": "2026-11-14",
     "zmx0k61jv": "2026-11-28",
     "zmx0lce1y": "2026-11-21",
     "zmx1sqznt": "2026-12-05",
-    "zmxg6vvo9": "2026-12-12",
-    "zmvc5v1oo": "2026-10-17",
-    "zmvmjriby": "2026-10-24",
-    "zmvnr0c6f": "2026-10-31",
-    "zmw6n30zk": "2026-11-07"
+    "zmxg6vvo9": "2026-12-12"
   },
   "cutoff": "",
   "cur": {
@@ -1621,8 +1626,9 @@
     "2026-10-31": true,
     "2026-11-07": true,
     "2026-11-14": true,
+    "2026-11-28": true,
     "2026-12-05": true,
-    "2026-11-28": true
+    "2026-12-12": true
   },
   "people": [
     {
@@ -2207,11 +2213,11 @@
       "name": "Martin Victor"
     },
     {
+      "class": "1st Prep",
+      "cls": "اليشع النبي",
       "code": "197",
       "id": "pmxnit5uc60p",
-      "name": "Daniel nabil",
-      "class": "1st Prep",
-      "cls": "اليشع النبي"
+      "name": "Daniel nabil"
     }
   ],
   "qpts": {
