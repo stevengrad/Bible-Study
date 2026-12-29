@@ -1745,6 +1745,11 @@
         "h": true,
         "s": "P"
       },
+      "pmvmmu8x2x2x": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
       "pmvzh6da5tqc": {
         "b": true,
         "h": true,
@@ -1784,11 +1789,6 @@
         "b": false,
         "h": false,
         "s": "P"
-      },
-      "pmvmmu8x2x2x": {
-        "s": "P",
-        "b": true,
-        "h": true
       }
     }
   },
@@ -1806,7 +1806,8 @@
     "zmx0lce1y": "2026-11-21",
     "zmx1sqznt": "2026-12-05",
     "zmxg6vvo9": "2026-12-12",
-    "zmy8yyqsk": "2026-12-19"
+    "zmy8yyqsk": "2026-12-19",
+    "zmy8z6nk0": "2026-12-26"
   },
   "cutoff": "",
   "cur": {
@@ -2425,7 +2426,8 @@
     "zmx0lce1y": 10,
     "zmx1sqznt": 10,
     "zmxg6vvo9": 10,
-    "zmy8yyqsk": 10
+    "zmy8yyqsk": 10,
+    "zmy8z6nk0": 10
   },
   "canceled": [],
   "quizzes": [],
