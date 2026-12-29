@@ -1660,130 +1660,130 @@
       }
     },
     "2026-12-26": {
-      "pmuska4ujv3a": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmusk75mxoig": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvdl7h9jia7": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvcll5zwpwj": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmusk61vqfwa": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmw6os75eu4i": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmw6o6qw1d0b": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvcljrfdra2": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvzhi1olm1o": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmusjznvz2ex": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmvml9zcadk1": {
-        "s": "P",
-        "b": false,
-        "h": true
+      "pmusjwtyqyrv": {
+        "b": true,
+        "h": false,
+        "s": "P"
       },
       "pmusjwxnxqx0": {
-        "s": "P",
         "b": true,
-        "h": true
+        "h": true,
+        "s": "P"
       },
-      "pmvmleih4z84": {
-        "s": "P",
+      "pmusjznvz2ex": {
         "b": false,
-        "h": true
-      },
-      "pmvmm57okwmq": {
-        "s": "P",
-        "b": false,
-        "h": true
-      },
-      "pmw9d9qpm9io": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmusjwtyqyrv": {
-        "s": "P",
-        "b": true,
-        "h": false
-      },
-      "pmvdfdisxn6m": {
-        "s": "P",
-        "b": false,
-        "h": false
+        "h": true,
+        "s": "P"
       },
       "pmusjzyeu19i": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
       },
-      "pmvclirgdg0w": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmvmmcwpgm3x": {
-        "s": "P",
+      "pmusk61vqfwa": {
         "b": false,
-        "h": true
+        "h": true,
+        "s": "P"
       },
-      "pmvzh6da5tqc": {
-        "s": "P",
-        "b": true,
-        "h": true
-      },
-      "pmxf0szuzi78": {
-        "s": "P",
+      "pmusk75mxoig": {
         "b": false,
-        "h": false
+        "h": true,
+        "s": "P"
       },
-      "pmvzkecpw1f6": {
-        "s": "P",
+      "pmuska4ujv3a": {
         "b": false,
-        "h": false
+        "h": true,
+        "s": "P"
       },
       "pmuskcgnu3fn": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
+      },
+      "pmvclirgdg0w": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmvcljrfdra2": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvcll5zwpwj": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvdfdisxn6m": {
+        "b": false,
+        "h": false,
+        "s": "P"
+      },
+      "pmvdl7h9jia7": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvml9zcadk1": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvmleih4z84": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvmm57okwmq": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvmmcwpgm3x": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvzh6da5tqc": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmvzhi1olm1o": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmvzkecpw1f6": {
+        "b": false,
+        "h": false,
+        "s": "P"
       },
       "pmvzxr6o9v3d": {
-        "s": "P",
         "b": false,
-        "h": false
+        "h": false,
+        "s": "P"
+      },
+      "pmw6o6qw1d0b": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmw6os75eu4i": {
+        "b": false,
+        "h": true,
+        "s": "P"
+      },
+      "pmw9d9qpm9io": {
+        "b": true,
+        "h": true,
+        "s": "P"
+      },
+      "pmxf0szuzi78": {
+        "b": false,
+        "h": false,
+        "s": "P"
       }
     }
   },
@@ -1800,7 +1800,8 @@
     "zmx0k61jv": "2026-11-28",
     "zmx0lce1y": "2026-11-21",
     "zmx1sqznt": "2026-12-05",
-    "zmxg6vvo9": "2026-12-12"
+    "zmxg6vvo9": "2026-12-12",
+    "zmy8yyqsk": "2026-12-19"
   },
   "cutoff": "",
   "cur": {
@@ -2418,7 +2419,8 @@
     "zmx0k61jv": 10,
     "zmx0lce1y": 10,
     "zmx1sqznt": 10,
-    "zmxg6vvo9": 10
+    "zmxg6vvo9": 10,
+    "zmy8yyqsk": 10
   },
   "canceled": [],
   "quizzes": [],
