@@ -1246,7 +1246,7 @@
       <span class="warn-icon">📋</span>
       <h3>Quiz Rules — Read Before Starting</h3>
       <ul>
-        <li>⏱ You have <b>2 minutes</b> to finish the quiz.</li>
+        <li>⏱ You have <b id="qRulesMins">2 minutes</b> to finish the quiz.</li>
         <li>🚫 Do <b>NOT</b> leave this page, reload, or close the browser.</li>
         <li>📵 Do <b>NOT</b> switch to another app or open a new tab.</li>
         <li>
@@ -1417,9 +1417,9 @@
           .replace(/ى/g, "ي")
           .replace(/ة/g, "ه")
           .replace(/\s+/g, " ");
-      function cairoAt(d, h) {
+      function cairoAt(d, h, mi = 0) {
         const [y, m, dd] = d.split("-").map(Number),
-          u = Date.UTC(y, m - 1, dd, h),
+          u = Date.UTC(y, m - 1, dd, h, mi),
           f = new Intl.DateTimeFormat("en-US", {
             timeZone: "Africa/Cairo",
             hourCycle: "h23",
@@ -1446,10 +1446,37 @@
         new Date(Date.parse(d + "T00:00:00Z") + n * 864e5)
           .toISOString()
           .slice(0, 10);
-      const qWin = (w) => ({
-        due: cairoAt(addDays(w, 7), 19),
-        gone: cairoAt(addDays(w, 28), 19),
-      });
+      /* Each quiz has its own time, marks and deadlines (empty = the usual default).
+         Marks are always SAVED on the 0-10 scale (mark / full mark x 10),
+         so the leaderboard, ranking page and database stay as they are. */
+      const qMax = (z) => (+z.total > 0 ? +z.total : z.super ? 50 : 10),
+        qk = (z) => qMax(z) / 10,
+        qMins = (z) => (+z.mins > 0 ? +z.mins : z.super ? 20 : 2),
+        qLate = (z) =>
+          z.lateMax != null && z.lateMax !== ""
+            ? Math.min(+z.lateMax, qMax(z))
+            : qMax(z) / 2,
+        minTxt = (n) => n + (n === 1 ? " minute" : " minutes"),
+        /* dates are "YYYY-MM-DDTHH:mm" in Cairo time */
+        qAuto = (z) =>
+          z.super
+            ? { openAt: z.from + "T00:00", dueAt: z.to + "T23:59", closeAt: z.to + "T23:59" }
+            : { openAt: "", dueAt: addDays(z.week, 7) + "T19:00", closeAt: addDays(z.week, 28) + "T19:00" },
+        qAt = (v) => {
+          const [d, t] = v.split("T"),
+            [h, mi] = t.split(":").map(Number);
+          return cairoAt(d, h, mi);
+        },
+        qTimes = (z) => {
+          const a = qAuto(z),
+            o = z.openAt || a.openAt,
+            due = qAt(z.dueAt || a.dueAt);
+          return {
+            open: o ? qAt(o) : 0,
+            due,
+            gone: Math.max(due, qAt(z.closeAt || a.closeAt)),
+          };
+        };
       const fdt = (t) =>
         new Date(t).toLocaleString("en-GB", {
           timeZone: "Africa/Cairo",
@@ -1845,7 +1872,27 @@
           return e ? e.value : null;
         };
         const w = g("qw");
-        if (w != null) qd.week = w;
+        if (w != null && w !== qd.week) {
+          /* a new week moves the dates that were still automatic */
+          const a = qAuto(qd),
+            b = qAuto({ ...qd, week: w });
+          [["qsDue", "dueAt"], ["qsClose", "closeAt"]].forEach(([el, k]) => {
+            const v = g(el);
+            if (!v || v === a[k]) $(el).value = b[k];
+          });
+          qd.week = w;
+        }
+        [
+          ["qsMins", "mins"],
+          ["qsTotal", "total"],
+          ["qsOpen", "openAt"],
+          ["qsDue", "dueAt"],
+          ["qsClose", "closeAt"],
+          ["qsLate", "lateMax"],
+        ].forEach(([el, k]) => {
+          const v = g(el);
+          if (v != null) qd[k] = v;
+        });
         const t = g("qtl");
         if (t != null) qd.title = t.trim();
         const p = g("qpt");
@@ -1872,21 +1919,39 @@
           if (nr != null) x.nr = nr;
         });
       }
+      function qTotLine() {
+        const tot = n2(qd.qs.reduce((s, x) => s + (+x.m || 0), 0)),
+          max = qMax(qd);
+        return `<b>Total ${tot} / ${max}</b> ${tot < max ? "· add up to " + max + " so a full mark is " + max : tot > max ? "· too many marks" : ""}`;
+      }
       function qbHead() {
         const ids = Object.keys(QZ).sort((a, b) =>
           QZ[b].week.localeCompare(QZ[a].week),
         );
-        let h = `<div class="qbar">${ids.map((i) => `<button class="qc ${i === qsel && !qd ? "on" : ""}" data-a="qopen" data-id="${i}">${fmt(QZ[i].week).slice(5)}${QZ[i].pub ? "" : " (hidden)"}</button>`).join("")}<button class="btn" data-a="qnew">＋ New quiz</button></div>`;
+        let h = `<div class="qbar">${ids.map((i) => `<button class="qc ${i === qsel && !qd ? "on" : ""}" data-a="qopen" data-id="${i}">${QZ[i].super ? "⭐ " : ""}${fmt(QZ[i].week).slice(5)}${QZ[i].pub ? "" : " (hidden)"}</button>`).join("")}<button class="btn" data-a="qnew">＋ New quiz</button><button class="btn" data-a="qnewsuper">⭐ New Super Quiz</button></div>`;
         if (qd) {
-          const tot = qd.qs.reduce((s, x) => s + (+x.m || 0), 0),
-            T = qd.nt || "mcq",
+          const T = qd.nt || "mcq",
             E = !!qd.eid;
-          h += `<div class="qed"><h3>${E ? "Edit quiz" : "New quiz"}</h3><div class="sub">Choose the week (Saturday)</div><select id="qw">${SATS.includes(qd.week) ? "" : `<option value="${qd.week}" selected>${fmt(qd.week)}</option>`}${(E ? SATS : SATS.filter((d) => d === qd.week || !Object.values(QZ).some((z) => z.week === d))).map((d) => `<option value="${d}" ${d === qd.week ? "selected" : ""}>${fmt(d)}</option>`).join("")}</select>
+          h += `<div class="qed"><h3>${E ? "Edit " : "New "}${qd.super ? "⭐ Super Quiz" : "quiz"}</h3>${qd.super ? "" : `<div class="sub">Choose the week (Saturday)</div><select id="qw">${SATS.includes(qd.week) ? "" : `<option value="${qd.week}" selected>${fmt(qd.week)}</option>`}${(E ? SATS : SATS.filter((d) => d === qd.week || !Object.values(QZ).some((z) => !z.super && z.week === d))).map((d) => `<option value="${d}" ${d === qd.week ? "selected" : ""}>${fmt(d)}</option>`).join("")}</select>`}
       <input id="qtl" placeholder="Title (optional)" value="${esc(qd.title)}">
       <div class="sub" style="margin-top:8px"><b>Points for a full mark</b> (this is what the quiz adds to the leaderboard)</div>
       <input id="qpt" type="number" inputmode="numeric" min="1" step="1" placeholder="Write the points, e.g. 10" value="${esc(qd.pts)}">
-      <div class="sub" style="margin-top:8px"><b>Total ${n2(tot)} / 10</b> ${tot < 10 ? "· add up to 10 so a full mark is 10" : ""}</div>
-      ${E ? '<div class="sub">Marks that students already got are not changed. Your changes count for new answers.</div>' : ""}
+      <h3 style="margin-top:14px">⏱ Time, marks and deadlines</h3>
+      <div class="sub">Time limit in minutes (1 to 180)</div>
+      <input id="qsMins" type="number" inputmode="numeric" min="1" max="180" value="${esc(qd.mins)}">
+      <div class="sub">Full mark of the quiz</div>
+      <input id="qsTotal" type="number" inputmode="decimal" min="1" step="0.5" value="${esc(qd.total)}">
+      <div class="sub">Opens, Cairo time${qd.super ? "" : " (empty = as soon as you publish)"}</div>
+      <input id="qsOpen" type="datetime-local" value="${esc(qd.openAt)}">
+      <div class="sub">Deadline for full marks, Cairo time</div>
+      <input id="qsDue" type="datetime-local" value="${esc(qd.dueAt)}">
+      <div class="sub">Closes: nobody can start after this (same as the deadline = no late answers)</div>
+      <input id="qsClose" type="datetime-local" value="${esc(qd.closeAt)}">
+      <label class="cancel"><input type="checkbox" id="qhalf" ${qd.halfLate !== false ? "checked" : ""}> Limit the mark for late answers</label>
+      <div class="sub">Highest mark after the deadline (empty = half of the full mark)</div>
+      <input id="qsLate" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(qd.lateMax)}">
+      <div class="sub" id="qtotline" style="margin-top:8px">${qTotLine()}</div>
+      ${E ? '<div class="sub">Students who already answered keep the same percentage. Changed questions and answers count for new answers only.</div>' : ""}
       ${qd.qs
         .map((x, i) => {
           const rm = !x.old || i === qd.qs.length - 1;
@@ -1909,11 +1974,10 @@
       ${T === "fill" ? '<input id="qa" placeholder="Correct answer (add other accepted answers after a | )">' : ""}
       <input id="qm2" type="number" inputmode="decimal" step="0.25" min="0.25" placeholder="Mark for this question, e.g. 2.5" value="${esc(qd.dm || "")}"><button class="btn" data-a="qadd">＋ Add question</button></div>
       <label class="cancel"><input type="checkbox" id="qpub" ${qd.pub ? "checked" : ""}> Publish to students ${E ? "" : "now"}</label>
-      <label class="cancel"><input type="checkbox" id="qhalf" ${qd.halfLate !== false ? "checked" : ""}> Late penalty: max 5/10 after 1 week</label>
       <div class="form"><button class="btn" data-a="qsave">💾 ${E ? "Save changes" : "Save quiz"}</button><button class="btn ghost" data-a="qcancel">Cancel</button></div></div>`;
         } else if (qsel && QZ[qsel]) {
           const z = QZ[qsel];
-          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full marks until ${fdt(qWin(z.week).due)} · late penalty: <b>${z.halfLate === false ? "❌ OFF" : "✅ ON"}</b></div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button><button class="btn" data-a="qtogHalf" data-id="${qsel}">${z.halfLate === false ? "🔓 Late penalty OFF → tap to enable" : "⏰ Late penalty ON → tap to disable"}</button><button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
+          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full mark ${qMax(z)} · ${minTxt(qMins(z))}${qTimes(z).open ? " · opens " + fdt(qTimes(z).open) : ""} · full marks until ${fdt(qTimes(z).due)}${qTimes(z).gone > qTimes(z).due ? ` · closes ${fdt(qTimes(z).gone)} · late limit: <b>${z.halfLate === false ? "❌ OFF" : "✅ " + n2(qLate(z)) + " / " + qMax(z)}</b>` : ""}</div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button>${qTimes(z).gone <= qTimes(z).due ? "" : `<button class="btn" data-a="qtogHalf" data-id="${qsel}">${z.halfLate === false ? "🔓 Late limit OFF → tap to turn on" : "⏰ Late limit ON → tap to turn off"}</button>`}<button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
         }
         return h;
       }
@@ -1934,7 +1998,7 @@
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((p) => {
               const m = r[p.code];
-              return `<div class="row qz"><div class="who"><b><bdi>${esc(p.name)}</bdi></b>${tag(p)}</div><div class="ctl"><span class="pts">${m == null ? "—" : n2(m) + " / 10"}</span>${m == null ? "" : `<button class="btn ghost" data-a="qreset" data-id="${p.code}">↺ Reset</button><button class="btn ghost" data-a="qtrev" data-id="${p.code}">📋 Mistakes</button>`}</div></div>`;
+              return `<div class="row qz"><div class="who"><b><bdi>${esc(p.name)}</bdi></b>${tag(p)}</div><div class="ctl"><span class="pts">${m == null ? "—" : n2(m * qk(QZ[qsel])) + " / " + qMax(QZ[qsel])}</span>${m == null ? "" : `<button class="btn ghost" data-a="qreset" data-id="${p.code}">↺ Reset</button><button class="btn ghost" data-a="qtrev" data-id="${p.code}">📋 Mistakes</button>`}</div></div>`;
             })
             .join("") || '<div class="empty">No students yet.</div>';
       }
@@ -1979,8 +2043,28 @@
           return alert(
             "Write the points that a full mark gives, for example 50.",
           );
-        if (n2(tot) > 10)
-          return alert("The total can not be more than 10 marks.");
+        const max = qMax(qd);
+        if (n2(tot) > max)
+          return alert("The total can not be more than " + max + " marks.");
+        const mins = +qd.mins;
+        if (!(Number.isInteger(mins) && mins >= 1 && mins <= 180))
+          return alert("Write a time limit from 1 to 180 whole minutes.");
+        if (!(+qd.total > 0))
+          return alert("Write the full mark of the quiz, for example 10.");
+        if (qd.lateMax !== "" && !(+qd.lateMax >= 0 && +qd.lateMax <= max))
+          return alert("The highest late mark must be from 0 to " + max + ".");
+        if (qd.super && !(qd.openAt && qd.dueAt && qd.closeAt))
+          return alert("Choose when the Super Quiz opens, its deadline and when it closes.");
+        const auto = qd.super ? {} : qAuto(qd),
+          due = qd.dueAt || auto.dueAt,
+          close = qd.closeAt || auto.closeAt;
+        if (qd.openAt && qd.openAt >= due)
+          return alert("The deadline must be after the opening time.");
+        if (close < due)
+          return alert("The closing time can not be earlier than the deadline.");
+        if (qd.pub && (qd.super || max !== 10) && n2(tot) !== max)
+          return alert("The questions add up to " + n2(tot) + " but the full mark is " + max + ". Make them equal, or untick Publish to save a draft.");
+        if (qd.super) qd.week = qd.openAt.slice(0, 10);
         const qid = qd.eid || "z" + Date.now().toString(36),
           out = [];
         for (let i = 0; i < qd.qs.length; i++) {
@@ -2051,7 +2135,22 @@
           }
           out.push({ t: x.t, q, m, ...(x.o ? { o: x.o } : {}), ks: x.ks });
         }
-        const body = { week: qd.week, title: qd.title, pub: qd.pub, halfLate: qd.halfLate !== false, qs: out };
+        /* automatic weekly dates are not stored, so they keep following the week */
+        const own = (k) => (qd[k] && qd[k] !== auto[k] ? qd[k] : null);
+        const body = {
+          week: qd.week,
+          title: qd.title,
+          pub: qd.pub,
+          halfLate: qd.halfLate !== false,
+          mins,
+          total: +qd.total,
+          lateMax: qd.lateMax === "" ? null : +qd.lateMax,
+          openAt: qd.openAt || null,
+          dueAt: own("dueAt"),
+          closeAt: own("closeAt"),
+          qs: out,
+        };
+        if (qd.super) Object.assign(body, { super: true, from: qd.week, to: close.slice(0, 10) });
         try {
           const ref = fdb().ref("qz/q/" + qid);
           if (qd.eid) await ref.update(body);
@@ -2073,8 +2172,8 @@
           qt = $("qq").value.trim(),
           m = +$("qm2").value;
         if (!qt || !(m > 0)) return alert("Type the question and its mark.");
-        if (n2(qd.qs.reduce((s, x) => s + x.m, 0) + m) > 10)
-          return alert("The total can not be more than 10 marks.");
+        if (n2(qd.qs.reduce((s, x) => s + x.m, 0) + m) > qMax(qd))
+          return alert("The total can not be more than " + qMax(qd) + " marks.");
         const x = { t, q: qt, m };
         if (t === "mcq" || t === "rank") {
           x.o = $("qo")
@@ -2114,6 +2213,7 @@
         }
         if (
           t.id === "qw" ||
+          /^qs(Mins|Total|Open|Due|Close|Late)$/.test(t.id) ||
           t.id === "qtl" ||
           t.id === "qpt" ||
           t.id === "qpub" ||
@@ -2121,6 +2221,7 @@
           /^(eq|em|eo|ea|er)\d+$/.test(t.id)
         ) {
           qSync();
+          if ($("qtotline")) $("qtotline").innerHTML = qTotLine();
           return 1;
         }
         return 0;
@@ -2137,7 +2238,7 @@
           ? qrunHTML()
           : qres
             ? qresHTML()
-            : '<div class="sub">Every quiz has 2 minutes. Do NOT leave the page or switch apps during the quiz. You will get a 10-second warning, and if you do not return, your quiz is submitted automatically. Full marks until the next Saturday at 7:00 PM, then the highest mark may be 5 (depends on each quiz). A quiz closes after 4 weeks.</div>';
+            : '<div class="sub">Each quiz shows its own time, marks and deadline. Do NOT leave the page or switch apps during the quiz. You will get a 10-second warning, and if you do not return, your quiz is submitted automatically. Answers sent after the deadline may get a lower highest mark.</div>';
       }
       function sqList() {
         const L = $("list");
@@ -2153,10 +2254,20 @@
           ids
             .map((i) => {
               const z = QZ[i],
-                w = qWin(z.week),
+                w = qTimes(z),
                 m = mk[i] && mk[i][me];
-              if (m == null && now > w.gone) return "";
-              return `<div class="row"><div class="who"><b dir="auto">${esc(z.title || "Quiz")}</b><div class="sub">${fmt(z.week)} · ${z.qs.length} questions · ${qpts(i)} points</div><div class="sub">${m != null ? '✓ Finished <button type="button" class="wlink" data-a="qrev" data-id="' + i + '">📋 See my mistakes</button>' : now > w.due ? (z.halfLate === false ? "Late submission (no mark limit)" : "Late: the highest mark is 5") : "Open until " + fdt(w.due) + (z.halfLate === false ? " · no late penalty" : "")}</div></div>${m != null ? `<div class="pts big">${n2(m)}<small>/10</small></div>` : `<button class="btn" data-a="qstart" data-id="${i}">▶ Start (2 min)</button>`}</div>`;
+              if (m == null && now >= w.gone) return "";
+              const soon = now < w.open,
+                late = w.gone > w.due,
+                status =
+                  m != null
+                    ? '✓ Finished <button type="button" class="wlink" data-a="qrev" data-id="' + i + '">📋 See my mistakes</button>'
+                    : soon
+                      ? "Opens " + fdt(w.open)
+                      : now <= w.due || !late
+                        ? "Open until " + fdt(w.due)
+                        : (z.halfLate === false ? "Late submission (no mark limit)" : "Late: the highest mark is " + n2(qLate(z))) + " · closes " + fdt(w.gone);
+              return `<div class="row"${z.super ? ' style="border:3px solid var(--gold)"' : ""}><div class="who"><b dir="auto">${z.super ? "⭐ " : ""}${esc(z.title || (z.super ? "Super Quiz" : "Quiz"))}</b><div class="sub">${z.super ? "" : fmt(z.week) + " · "}${z.qs.length} questions · ${qMax(z)} marks · ${qpts(i)} points · ${minTxt(qMins(z))}</div><div class="sub">${status}</div></div>${m != null ? `<div class="pts big">${n2(m * qk(z))}<small>/${qMax(z)}</small></div>` : soon ? '<span class="chip">⏳ Soon</span>' : `<button class="btn" data-a="qstart" data-id="${i}">▶ Start (${qMins(z)} min)</button>`}</div>`;
             })
             .join("") ||
           '<div class="empty">No quizzes right now ✝<br>Check again after the next class.</div>';
@@ -2168,6 +2279,9 @@
         try {
           let s = (await ref.get()).val();
           if (!s) {
+            const w = qTimes(z);
+            if (svNow() < w.open || svNow() >= w.gone)
+              return alert("This quiz is not open now.");
             await ref.set(firebase.database.ServerValue.TIMESTAMP);
             s = (await ref.get()).val();
           }
@@ -2175,7 +2289,7 @@
             id,
             i: 0,
             ans: JSON.parse(localStorage.getItem(`bs_d_${me}_${id}`) || "{}"),
-            end: s + 12e4,
+            end: s + qMins(z) * 6e4,
             z,
           };
           try {
@@ -2302,6 +2416,9 @@
           qres = {
             m: sub.m,
             late: sub.late,
+            capped: sub.late && z.halfLate !== false,
+            cap: n2(qLate(z)),
+            k: qk(z),
             rv: await qReview(id, z, sub.a || {}),
           };
           view();
@@ -2313,8 +2430,7 @@
         if (!qrun || qrun.busy) return;
         qrun.busy = 1;
         clearInterval(qtimer);
-        const { id, z, ans } = qrun,
-          w = qWin(z.week);
+        const { id, z, ans } = qrun;
         let m = 0;
         for (let i = 0; i < z.qs.length; i++) {
           const x = z.qs[i],
@@ -2324,11 +2440,14 @@
             x.t === "fill" ? nz(a) : x.t === "rank" ? a.join(",") : String(a);
           if (x.ks.includes(await sha(id + i + "|" + v))) m += x.m;
         }
-        m = Math.min(10, n2(m));
-        const zLive = QZ[id] || z;
-        const late = svNow() > w.due;
-        const capped = late && (zLive.halfLate !== false);
-        if (capped && m > 5) m = 5;
+        /* saved out of 10 */
+        m = +((Math.min(qMax(z), n2(m)) / qMax(z)) * 10).toFixed(4);
+        const zLive = QZ[id] || z,
+          w = qTimes(zLive);
+        const late = w.gone > w.due && svNow() > w.due;
+        const capped = late && zLive.halfLate !== false;
+        const cap = +((qLate(zLive) / qMax(zLive)) * 10).toFixed(4);
+        if (capped && m > cap) m = cap;
         try {
           await fdb()
             .ref()
@@ -2347,7 +2466,7 @@
           try {
             rv = await qReview(id, z, ans);
           } catch (e) {}
-          qres = { m, late, capped, rv, why };
+          qres = { m, late, capped, cap: n2(qLate(zLive)), rv, why, k: qk(z) };
           qrun = null;
         } catch (e) {
           qrun.busy = 0;
@@ -2392,7 +2511,7 @@
         return `<div class="qrun"><div class="qtop"><span class="pill">⏱ <b id="qtm">5:00</b></span><span class="sub">Question ${i + 1} of ${n}</span></div><div class="prog"><div style="width:${((i + 1) / n) * 100}%"></div></div><h3 class="qtxt" dir="auto">${esc(x.q)}</h3><div class="qbody">${body}</div><div class="form"><button class="btn ghost" data-a="qprev" ${i ? "" : "disabled"}>‹ Back</button>${i < n - 1 ? '<button class="btn" data-a="qnext">Next ›</button>' : '<button class="btn" data-a="qfin">✔ Finish</button>'}</div></div>`;
       }
       function qresHTML() {
-        return `<div class="qres"><div class="bigx">🎉</div><h2>You finished the quiz!</h2>${qres.why ? `<div class="banner">${esc(qres.why)}</div>` : ""}<div class="mark">${n2(qres.m)} <small>/ 10</small></div>${qres.capped ? '<div class="sub">This quiz was sent after the deadline, so the highest mark was 5.</div>' : qres.late ? '<div class="sub">Late submission (no mark limit).</div>' : ""}${qres.rv == null ? "" : qres.rv.length ? `<h3 class="rvh">Your mistakes (${qres.rv.length}) - learn the right answer:</h3>${qres.rv.map((r) => `<div class="rvq"><b>${r.i + 1}.</b> <span dir="auto">${esc(r.q)}</span><div class="rvm">❌ Your answer: ${qv(r.mine)}</div>${r.right != null ? `<div class="rvr">✅ Right answer: ${qv(r.right)}</div>` : `<div class="sub">${r.fill ? "Ask your teacher for the right answer of this question." : "The right answer is not available."}</div>`}</div>`).join("")}` : '<div class="sub" style="color:#15803d"><b>✅ All your answers are right!</b></div>'}<p class="sub">Thank you for your effort. God bless you ✝</p><button class="btn" data-a="qdone">Back to quizzes</button></div>`;
+        return `<div class="qres"><div class="bigx">🎉</div><h2>You finished the quiz!</h2>${qres.why ? `<div class="banner">${esc(qres.why)}</div>` : ""}<div class="mark">${n2(qres.m * qres.k)} <small>/ ${n2(10 * qres.k)}</small></div>${qres.capped ? `<div class="sub">This quiz was sent after the deadline, so the highest mark was ${qres.cap}.</div>` : qres.late ? '<div class="sub">Late submission (no mark limit).</div>' : ""}${qres.rv == null ? "" : qres.rv.length ? `<h3 class="rvh">Your mistakes (${qres.rv.length}) - learn the right answer:</h3>${qres.rv.map((r) => `<div class="rvq"><b>${r.i + 1}.</b> <span dir="auto">${esc(r.q)}</span><div class="rvm">❌ Your answer: ${qv(r.mine)}</div>${r.right != null ? `<div class="rvr">✅ Right answer: ${qv(r.right)}</div>` : `<div class="sub">${r.fill ? "Ask your teacher for the right answer of this question." : "The right answer is not available."}</div>`}</div>`).join("")}` : '<div class="sub" style="color:#15803d"><b>✅ All your answers are right!</b></div>'}<p class="sub">Thank you for your effort. God bless you ✝</p><button class="btn" data-a="qdone">Back to quizzes</button></div>`;
       }
 
       /* ----- teacher: view a student quiz mistakes ----- */
@@ -2411,7 +2530,7 @@
           const rv = await qReview(qid, z, sub.a || {});
           const name = p ? p.name : code;
           let html = `<h3 style="margin:0 0 8px">Results: ${esc(name)}</h3>`;
-          html += `<div class="sub" style="margin-bottom:10px">Score: <b>${n2(sub.m)} / 10</b>${sub.late ? " (late)" : ""}</div>`;
+          html += `<div class="sub" style="margin-bottom:10px">Score: <b>${n2(sub.m * qk(z))} / ${qMax(z)}</b>${sub.late ? " (late)" : ""}</div>`;
           if (!rv.length) {
             html += `<div class="sub" style="color:#15803d"><b>All answers correct!</b></div>`;
           } else {
@@ -2574,7 +2693,7 @@
         }
         if (role !== "teacher") return 0;
         if (a === "qnew") {
-          const _usedWeeks = new Set(Object.values(QZ).map((z) => z.week));
+          const _usedWeeks = new Set(Object.values(QZ).filter((z) => !z.super).map((z) => z.week));
           const _availSats = SATS.filter((d) => !_usedWeeks.has(d));
           const _defWeek = _availSats.find((d) => d >= curSat()) || _availSats[_availSats.length - 1] || curSat();
           qd = {
@@ -2582,9 +2701,34 @@
             title: "",
             pub: false,
             halfLate: true,
+            mins: "2",
+            total: "10",
+            lateMax: "",
+            openAt: "",
+            ...(({ dueAt, closeAt }) => ({ dueAt, closeAt }))(qAuto({ week: _defWeek })),
             qs: [],
             nt: "mcq",
             pts: "10",
+          };
+          view();
+          return 1;
+        }
+        if (a === "qnewsuper") {
+          qd = {
+            super: true,
+            mins: "20",
+            total: "50",
+            lateMax: "",
+            openAt: today + "T00:00",
+            dueAt: addDays(today, 7) + "T23:59",
+            closeAt: addDays(today, 7) + "T23:59",
+            week: today,
+            title: "Super Quiz",
+            pub: false,
+            halfLate: false,
+            qs: [],
+            nt: "mcq",
+            pts: "50",
           };
           view();
           return 1;
@@ -2595,6 +2739,15 @@
           qd = {
             eid: id,
             week: z.week,
+            super: !!z.super,
+            from: z.from,
+            to: z.to,
+            mins: String(qMins(z)),
+            total: String(qMax(z)),
+            lateMax: z.lateMax == null ? "" : String(z.lateMax),
+            openAt: z.openAt || qAuto(z).openAt,
+            dueAt: z.dueAt || qAuto(z).dueAt,
+            closeAt: z.closeAt || qAuto(z).closeAt,
             title: z.title || "",
             pub: !!z.pub,
             halfLate: z.halfLate !== false,
@@ -2636,6 +2789,11 @@
           return 1;
         }
         if (a === "qtog") {
+          const z = QZ[id];
+          if (!z.pub && (z.super || qMax(z) !== 10) && n2(z.qs.reduce((s, x) => s + x.m, 0)) !== qMax(z)) {
+            alert("The questions must add up to " + qMax(z) + " marks before you publish it.");
+            return 1;
+          }
           fdb()
             .ref("qz/q/" + id + "/pub")
             .set(!QZ[id].pub);
@@ -3521,6 +3679,7 @@
       /* ---- pre-quiz rules ---- */
       function qShowRules(id) {
         pendingQStartId = id;
+        document.getElementById("qRulesMins").textContent = minTxt(qMins(QZ[id]));
         const d = document.getElementById("qRulesDlg");
         if (typeof d.showModal === "function") d.showModal();
         else d.setAttribute("open", "");
