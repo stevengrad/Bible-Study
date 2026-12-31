@@ -1566,41 +1566,23 @@
             },
           );
       }
-      /* Reopen markers live in qz/sub/{student}/{quiz}, a path the student
-         already reads for quiz submissions. This avoids relying on extra
-         Firebase read permissions for the newer qz/reopen path. */
+      /* Reopen markers live inside qz/q/{quiz}/reopenFor/{student}.
+         Teachers already have write access to quiz settings, and students
+         already read qz/q to display the published quizzes. This avoids
+         requiring new write permissions on a student's submission record. */
       function qReopenListen() {
         if (role !== "student" || !me) return;
         if (qReopenOwner !== me) {
-          Object.values(qReopenRefs).forEach(({ ref, handler }) => ref.off("value", handler));
-          qReopenRefs = {};
           qReopen = {};
           qReopenOwner = me;
         }
-        const ids = new Set(Object.keys(QZ));
-        Object.keys(qReopenRefs).forEach((id) => {
-          if (ids.has(id)) return;
-          const item = qReopenRefs[id];
-          item.ref.off("value", item.handler);
-          delete qReopenRefs[id];
-          delete qReopen[id];
+        qReopen = {};
+        Object.entries(QZ).forEach(([id, z]) => {
+          const token = z && z.reopenFor && z.reopenFor[me];
+          if (token != null && token !== "") qReopen[id] = String(token);
         });
-        ids.forEach((id) => {
-          if (qReopenRefs[id]) return;
-          const ref = fdb().ref(`qz/sub/${me}/${id}`);
-          const handler = (snap) => {
-            const sub = snap.val();
-            if (sub && sub.__reopenToken != null && sub.__reopenToken !== "")
-              qReopen[id] = String(sub.__reopenToken);
-            else delete qReopen[id];
-            if (tab === "sq") list();
-            if (typeof acCheckAbandoned === "function") acCheckAbandoned();
-          };
-          ref.on("value", handler, (e) => {
-            setStatus("⚠ Could not check a reopened quiz: " + e.message, 6000);
-          });
-          qReopenRefs[id] = { ref, handler };
-        });
+        if (tab === "sq") list();
+        if (typeof acCheckAbandoned === "function") acCheckAbandoned();
       }
       function secListen() {
         if (secOn || role !== "teacher") return;
@@ -1909,7 +1891,6 @@
           up["marks/" + i + "/" + p.code] = null;
           up["qz/sub/" + p.code + "/" + i] = null;
           up["qz/start/" + p.code + "/" + i] = null;
-          up["qz/reopen/" + p.code + "/" + i] = null;
         });
         fdb()
           .ref()
@@ -2304,9 +2285,12 @@
           JSON.stringify(qrun.ans),
         );
       const quizResetKey = (id) => "bs_reset_" + me + "_" + id;
+      async function getQuizReopenToken(id) {
+        const value = (await fdb().ref(`qz/q/${id}/reopenFor/${me}`).get()).val();
+        return value == null ? "" : String(value);
+      }
       async function syncQuizReset(id) {
-        const sub = (await fdb().ref(`qz/sub/${me}/${id}`).get()).val();
-        const token = sub && sub.__reopenToken != null ? String(sub.__reopenToken) : "";
+        const token = await getQuizReopenToken(id);
         const key = quizResetKey(id);
         const previous = localStorage.getItem(key) || "";
         if (token !== previous) {
@@ -2367,10 +2351,7 @@
         const ref = fdb().ref(`qz/start/${me}/${id}`);
         try {
           await syncQuizReset(id);
-          const resetRecord = (await fdb().ref(`qz/sub/${me}/${id}`).get()).val();
-          const resetToken = resetRecord && resetRecord.__reopenToken != null
-            ? String(resetRecord.__reopenToken)
-            : "";
+          const resetToken = await getQuizReopenToken(id);
           if (qHideEnabled(z) && svNow() >= qHideAt(z) && !resetToken)
             return alert("This quiz is no longer available to students.");
           let s = (await ref.get()).val();
@@ -2530,10 +2511,7 @@
         const { id, z, ans } = qrun;
         let currentResetToken = "";
         try {
-          const resetRecord = (await fdb().ref(`qz/sub/${me}/${id}`).get()).val();
-          currentResetToken = resetRecord && resetRecord.__reopenToken != null
-            ? String(resetRecord.__reopenToken)
-            : "";
+          currentResetToken = await getQuizReopenToken(id);
         } catch (e) {
           qrun.busy = 0;
           qtimer = setInterval(qTick, 500);
@@ -2947,7 +2925,6 @@
             db.people.forEach((p) => {
               up["qz/sub/" + p.code + "/" + id] = null;
               up["qz/start/" + p.code + "/" + id] = null;
-              up["qz/reopen/" + p.code + "/" + id] = null;
             });
             fdb().ref().update(up);
             qsel = null;
@@ -2955,15 +2932,15 @@
           return 1;
         }
         if (a === "qreset") {
-          if (confirm("Let this student take the quiz again? This will reopen it for this student only, even if its closing date has passed.")) {
+          if (confirm("Let this student take the quiz again? This clears only this student's attempt and reopens the quiz for this student, even if its closing date has passed.")) {
             const resetToken = Date.now() + "-" + rnd6();
             fdb()
               .ref()
               .update({
                 ["marks/" + qsel + "/" + id]: null,
-                ["qz/sub/" + id + "/" + qsel]: { __reopenToken: resetToken },
+                ["qz/sub/" + id + "/" + qsel]: null,
                 ["qz/start/" + id + "/" + qsel]: null,
-                ["qz/reopen/" + id + "/" + qsel]: null,
+                ["qz/q/" + qsel + "/reopenFor/" + id]: resetToken,
               })
               .then(() => setStatus("Quiz reset and reopened for this student ✓", 3500))
               .catch((e) => alert("Could not reset the quiz: " + e.message));
@@ -3932,7 +3909,7 @@
               .ref("qz/sub/" + me + "/" + id)
               .get()
           ).val();
-          if (sub && !sub.__reopenToken) return clear();
+          if (sub) return clear();
         } catch (e) {
           acChecked = false; // no internet yet: try again later
           return;
