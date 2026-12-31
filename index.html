@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Bible Study" />
-    <title>Bible Study Scoreboardd</title>
+    <title>Bible Study Scoreboard</title>
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%9D%EF%B8%8F%3C/text%3E%3C/svg%3E"
@@ -1367,6 +1367,7 @@
         me = null,
         mk = {},
         QZ = {},
+        qReopen = {},
         qsel = null,
         qd = null,
         qrun = null,
@@ -1476,7 +1477,19 @@
             due,
             gone: Math.max(due, qAt(z.closeAt || a.closeAt)),
           };
-        };
+        },
+        /* Optional student-visibility policy: hide 4 weeks after the scheduled date. */
+        qHideAt = (z) => {
+          const base = z.super
+            ? (z.openAt ? z.openAt.slice(0, 10) : z.from || z.week)
+            : z.week;
+          return qAt(addDays(base, 28) + "T23:59");
+        },
+        /* Read the earlier setting name too, so existing saved choices keep working. */
+        qHideEnabled = (z) =>
+          z && z.hideFromStudentsAfter4Weeks != null
+            ? z.hideFromStudentsAfter4Weeks === true
+            : z && z.autoDeleteAfter4Weeks === true;
       const fdt = (t) =>
         new Date(t).toLocaleString("en-GB", {
           timeZone: "Africa/Cairo",
@@ -1549,6 +1562,19 @@
               qzOn = false;
             },
           );
+        if (role === "student") {
+          fdb()
+            .ref("qz/reopen/" + me)
+            .on(
+              "value",
+              (s) => {
+                qReopen = s.val() || {};
+                if (tab === "sq") list();
+                if (typeof acCheckAbandoned === "function") acCheckAbandoned();
+              },
+              () => {},
+            );
+        }
       }
       function secListen() {
         if (secOn || role !== "teacher") return;
@@ -1846,6 +1872,7 @@
           up["marks/" + i + "/" + p.code] = null;
           up["qz/sub/" + p.code + "/" + i] = null;
           up["qz/start/" + p.code + "/" + i] = null;
+          up["qz/reopen/" + p.code + "/" + i] = null;
         });
         fdb()
           .ref()
@@ -1901,6 +1928,8 @@
         if (pb) qd.pub = pb.checked;
         const hl = $("qhalf");
         if (hl) qd.halfLate = hl.checked;
+        const ad = $("qhideAfterFourWeeks");
+        if (ad) qd.hideFromStudentsAfter4Weeks = ad.checked;
         qd.qs.forEach((x, i) => {
           if (!x.old) return;
           const a = g("eq" + i);
@@ -1950,6 +1979,8 @@
       <label class="cancel"><input type="checkbox" id="qhalf" ${qd.halfLate !== false ? "checked" : ""}> Limit the mark for late answers</label>
       <div class="sub">Highest mark after the deadline (empty = half of the full mark)</div>
       <input id="qsLate" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(qd.lateMax)}">
+      <label class="cancel" style="margin-top:12px"><input type="checkbox" id="qhideAfterFourWeeks" ${qd.hideFromStudentsAfter4Weeks === true ? "checked" : ""}> Hide this quiz from students after 4 weeks</label>
+      <div class="sub">When enabled, the quiz disappears from students’ quiz lists 4 weeks after its scheduled date. The quiz, marks, and all student attempts remain saved in the admin page. When disabled, the quiz remains visible to students subject to its normal opening and closing dates.</div>
       <div class="sub" id="qtotline" style="margin-top:8px">${qTotLine()}</div>
       ${E ? '<div class="sub">Students who already answered keep the same percentage. Changed questions and answers count for new answers only.</div>' : ""}
       ${qd.qs
@@ -1977,7 +2008,7 @@
       <div class="form"><button class="btn" data-a="qsave">💾 ${E ? "Save changes" : "Save quiz"}</button><button class="btn ghost" data-a="qcancel">Cancel</button></div></div>`;
         } else if (qsel && QZ[qsel]) {
           const z = QZ[qsel];
-          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full mark ${qMax(z)} · ${minTxt(qMins(z))}${qTimes(z).open ? " · opens " + fdt(qTimes(z).open) : ""} · full marks until ${fdt(qTimes(z).due)}${qTimes(z).gone > qTimes(z).due ? ` · closes ${fdt(qTimes(z).gone)} · late limit: <b>${z.halfLate === false ? "❌ OFF" : "✅ " + n2(qLate(z)) + " / " + qMax(z)}</b>` : ""}</div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button>${qTimes(z).gone <= qTimes(z).due ? "" : `<button class="btn" data-a="qtogHalf" data-id="${qsel}">${z.halfLate === false ? "🔓 Late limit OFF → tap to turn on" : "⏰ Late limit ON → tap to turn off"}</button>`}<button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
+          h += `<div class="qed"><h3>${fmt(z.week)} ${esc(z.title || "")}</h3><div class="sub">${z.qs.length} questions · ${n2(z.qs.reduce((s, x) => s + x.m, 0))} marks · <b>${qpts(qsel)} points</b> for a full mark · full mark ${qMax(z)} · ${minTxt(qMins(z))}${qTimes(z).open ? " · opens " + fdt(qTimes(z).open) : ""} · full marks until ${fdt(qTimes(z).due)}${qTimes(z).gone > qTimes(z).due ? ` · closes ${fdt(qTimes(z).gone)} · late limit: <b>${z.halfLate === false ? "❌ OFF" : "✅ " + n2(qLate(z)) + " / " + qMax(z)}</b>` : ""}</div><div class="sub">4-week student visibility: <b>${qHideEnabled(z) ? "ON · hidden from students on " + fdt(qHideAt(z)) + " · quiz and results kept in admin" : "OFF · stays visible to students subject to its closing date"}</b></div><div class="form"><button class="btn" data-a="qedit" data-id="${qsel}">✏️ Edit quiz</button><button class="btn" data-a="qtogHide4Weeks" data-id="${qsel}">👁 4-week student hiding: ${qHideEnabled(z) ? "ON → turn off" : "OFF → turn on"}</button><button class="btn" data-a="qtog" data-id="${qsel}">${z.pub ? "🙈 Hide from students" : "📣 Publish to students"}</button>${qTimes(z).gone <= qTimes(z).due ? "" : `<button class="btn" data-a="qtogHalf" data-id="${qsel}">${z.halfLate === false ? "🔓 Late limit OFF → tap to turn on" : "⏰ Late limit ON → tap to turn off"}</button>`}<button class="btn danger" data-a="qdel" data-id="${qsel}">🗑 Delete quiz</button></div></div>`;
         }
         return h;
       }
@@ -2148,6 +2179,7 @@
           openAt: qd.openAt || null,
           dueAt: own("dueAt"),
           closeAt: own("closeAt"),
+          hideFromStudentsAfter4Weeks: qd.hideFromStudentsAfter4Weeks === true,
           qs: out,
         };
         if (qd.super) Object.assign(body, { super: true, from: qd.week, to: close.slice(0, 10) });
@@ -2218,6 +2250,7 @@
           t.id === "qpt" ||
           t.id === "qpub" ||
           t.id === "qhalf" ||
+          t.id === "qhideAfterFourWeeks" ||
           /^(eq|em|eo|ea|er)\d+$/.test(t.id)
         ) {
           qSync();
@@ -2233,6 +2266,21 @@
           "bs_d_" + me + "_" + qrun.id,
           JSON.stringify(qrun.ans),
         );
+      const quizResetKey = (id) => "bs_reset_" + me + "_" + id;
+      async function syncQuizReset(id) {
+        const token =
+          (await fdb().ref("qz/reopen/" + me + "/" + id).get()).val() || "";
+        const key = quizResetKey(id);
+        const previous = localStorage.getItem(key) || "";
+        if (token !== previous) {
+          localStorage.removeItem("bs_d_" + me + "_" + id);
+          if (localStorage.getItem("bs_act_" + me) === id)
+            localStorage.removeItem("bs_act_" + me);
+          localStorage.setItem(key, token);
+          return true;
+        }
+        return false;
+      }
       function sqHead() {
         return qrun
           ? qrunHTML()
@@ -2255,8 +2303,10 @@
             .map((i) => {
               const z = QZ[i],
                 w = qTimes(z),
-                m = mk[i] && mk[i][me];
-              if (m == null && now >= w.gone) return "";
+                m = mk[i] && mk[i][me],
+                reopened = !!qReopen[i];
+              if (qHideEnabled(z) && now >= qHideAt(z) && !reopened) return "";
+              if (m == null && now >= w.gone && !reopened) return "";
               const soon = now < w.open,
                 late = w.gone > w.due,
                 status =
@@ -2264,9 +2314,11 @@
                     ? '✓ Finished <button type="button" class="wlink" data-a="qrev" data-id="' + i + '">📋 See my mistakes</button>'
                     : soon
                       ? "Opens " + fdt(w.open)
-                      : now <= w.due || !late
-                        ? "Open until " + fdt(w.due)
-                        : (z.halfLate === false ? "Late submission (no mark limit)" : "Late: the highest mark is " + n2(qLate(z))) + " · closes " + fdt(w.gone);
+                      : reopened && now >= w.gone
+                        ? (z.halfLate === false ? "Reopened by your teacher (no mark limit)" : "Reopened by your teacher (late mark limit applies)")
+                        : now <= w.due || !late
+                          ? "Open until " + fdt(w.due)
+                          : (z.halfLate === false ? "Late submission (no mark limit)" : "Late: the highest mark is " + n2(qLate(z))) + " · closes " + fdt(w.gone);
               return `<div class="row"${z.super ? ' style="border:3px solid var(--gold)"' : ""}><div class="who"><b dir="auto">${z.super ? "⭐ " : ""}${esc(z.title || (z.super ? "Super Quiz" : "Quiz"))}</b><div class="sub">${z.super ? "" : fmt(z.week) + " · "}${z.qs.length} questions · ${qMax(z)} marks · ${qpts(i)} points · ${minTxt(qMins(z))}</div><div class="sub">${status}</div></div>${m != null ? `<div class="pts big">${n2(m * qk(z))}<small>/${qMax(z)}</small></div>` : soon ? '<span class="chip">⏳ Soon</span>' : `<button class="btn" data-a="qstart" data-id="${i}">▶ Start (${qMins(z)} min)</button>`}</div>`;
             })
             .join("") ||
@@ -2277,10 +2329,15 @@
         if (!z) return;
         const ref = fdb().ref(`qz/start/${me}/${id}`);
         try {
+          await syncQuizReset(id);
+          const resetToken =
+            (await fdb().ref(`qz/reopen/${me}/${id}`).get()).val() || "";
+          if (qHideEnabled(z) && svNow() >= qHideAt(z) && !resetToken)
+            return alert("This quiz is no longer available to students.");
           let s = (await ref.get()).val();
           if (!s) {
             const w = qTimes(z);
-            if (svNow() < w.open || svNow() >= w.gone)
+            if (svNow() < w.open || (svNow() >= w.gone && !resetToken))
               return alert("This quiz is not open now.");
             await ref.set(firebase.database.ServerValue.TIMESTAMP);
             s = (await ref.get()).val();
@@ -2291,6 +2348,7 @@
             ans: JSON.parse(localStorage.getItem(`bs_d_${me}_${id}`) || "{}"),
             end: s + qMins(z) * 6e4,
             z,
+            resetToken,
           };
           try {
             localStorage.setItem("bs_act_" + me, id);
@@ -2431,6 +2489,25 @@
         qrun.busy = 1;
         clearInterval(qtimer);
         const { id, z, ans } = qrun;
+        let currentResetToken = "";
+        try {
+          currentResetToken =
+            (await fdb().ref(`qz/reopen/${me}/${id}`).get()).val() || "";
+        } catch (e) {
+          qrun.busy = 0;
+          qtimer = setInterval(qTick, 500);
+          alert("Could not verify this quiz attempt. Check your internet and try again.");
+          return;
+        }
+        if (currentResetToken !== (qrun.resetToken || "")) {
+          localStorage.removeItem(`bs_d_${me}_${id}`);
+          localStorage.removeItem("bs_act_" + me);
+          localStorage.setItem(quizResetKey(id), currentResetToken);
+          qrun = null;
+          view();
+          alert("Your teacher reset this attempt. Return to the quiz list and start the quiz again.");
+          return;
+        }
         let m = 0;
         for (let i = 0; i < z.qs.length; i++) {
           const x = z.qs[i],
@@ -2459,6 +2536,7 @@
                 t: firebase.database.ServerValue.TIMESTAMP,
               },
               [`marks/${id}/${me}`]: m,
+              [`qz/reopen/${me}/${id}`]: null,
             });
           localStorage.removeItem(`bs_d_${me}_${id}`);
           localStorage.removeItem("bs_act_" + me);
@@ -2701,6 +2779,7 @@
             title: "",
             pub: false,
             halfLate: true,
+            hideFromStudentsAfter4Weeks: false,
             mins: "2",
             total: "10",
             lateMax: "",
@@ -2726,6 +2805,7 @@
             title: "Super Quiz",
             pub: false,
             halfLate: false,
+            hideFromStudentsAfter4Weeks: false,
             qs: [],
             nt: "mcq",
             pts: "50",
@@ -2751,6 +2831,7 @@
             title: z.title || "",
             pub: !!z.pub,
             halfLate: z.halfLate !== false,
+            hideFromStudentsAfter4Weeks: qHideEnabled(z),
             pts: String(qpts(id)),
             nt: "mcq",
             qs: z.qs.map((x) => ({
@@ -2805,6 +2886,17 @@
             .set(QZ[id].halfLate === false ? true : false);
           return 1;
         }
+        if (a === "qtogHide4Weeks") {
+          const z = QZ[id];
+          if (!z) return 1;
+          const enable = !qHideEnabled(z);
+          fdb()
+            .ref("qz/q/" + id + "/hideFromStudentsAfter4Weeks")
+            .set(enable)
+            .then(() => setStatus(enable ? "This quiz will be hidden from students after 4 weeks. Quiz and results will be kept in admin ✓" : "The 4-week student hiding rule is off ✓", 4500))
+            .catch((e) => alert("Could not update the student-visibility setting: " + e.message));
+          return 1;
+        }
         if (a === "qdel") {
           if (confirm("Delete this quiz and all its marks?")) {
             if (db.qpts && db.qpts[id] != null) {
@@ -2815,6 +2907,7 @@
             db.people.forEach((p) => {
               up["qz/sub/" + p.code + "/" + id] = null;
               up["qz/start/" + p.code + "/" + id] = null;
+              up["qz/reopen/" + p.code + "/" + id] = null;
             });
             fdb().ref().update(up);
             qsel = null;
@@ -2822,14 +2915,19 @@
           return 1;
         }
         if (a === "qreset") {
-          if (confirm("Let this student take the quiz again?"))
+          if (confirm("Let this student take the quiz again? This will reopen it for this student only, even if its closing date has passed.")) {
+            const resetToken = Date.now() + "-" + rnd6();
             fdb()
               .ref()
               .update({
                 ["marks/" + qsel + "/" + id]: null,
                 ["qz/sub/" + id + "/" + qsel]: null,
                 ["qz/start/" + id + "/" + qsel]: null,
-              });
+                ["qz/reopen/" + id + "/" + qsel]: resetToken,
+              })
+              .then(() => setStatus("Quiz reset and reopened for this student ✓", 3500))
+              .catch((e) => alert("Could not reset the quiz: " + e.message));
+          }
           return 1;
         }
         if (a === "plogin") {
@@ -3788,6 +3886,7 @@
         const z = QZ[id];
         if (!z) return clear();
         try {
+          if (await syncQuizReset(id)) return;
           const sub = (
             await fdb()
               .ref("qz/sub/" + me + "/" + id)
